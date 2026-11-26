@@ -3,6 +3,7 @@ import BookingWizard from "../components/booking/wizard";
 import { MIN_RENTAL_DAYS } from "../lib/booking/rental";
 import { MIN_AGE_NOTE, PAPERWORK_NOTE } from "../content/rental-info";
 import { CURRENCY_CODE } from "../lib/money";
+import { pageHead, pageTitle } from "../lib/seo";
 
 interface BookingSearch {
   car?: string;
@@ -12,16 +13,13 @@ export const Route = createFileRoute("/booking")({
   validateSearch: (search: Record<string, unknown>): BookingSearch => ({
     car: typeof search.car === "string" ? search.car : undefined,
   }),
-  head: () => ({
-    meta: [
-      { title: "Book your car | CW" },
-      {
-        name: "description",
-        content:
-          "Pick your dates, pick your ride, and CW meets you with the keys. Booking a car in Curaçao takes two minutes.",
-      },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      title: pageTitle("Book a Car"),
+      description:
+        "Pick your dates, pick your car, and CW meets you with the keys anywhere in Curaçao. Booking a rental car online takes two minutes.",
+      path: "/booking",
+    }),
   component: BookingPage,
 });
 

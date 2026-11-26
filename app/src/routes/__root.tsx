@@ -14,10 +14,7 @@ import { MotionConfig } from "framer-motion";
 
 import appCss from "../styles.css?url";
 import { reportHiggsfieldError } from "../lib/higgsfield-error-reporting";
-// Page metadata (browser <title>/favicon + social og: tags) committed into the
-// repo by the marketplace meta API and read at BUILD time — no runtime fetch.
-// Editing it via the app settings UI rewrites this file and redeploys the app.
-import appMetaJson from "../app-meta.json";
+import { HOME_DESCRIPTION, HOME_TITLE, OG_IMAGE, SITE_NAME, absoluteUrl } from "../lib/seo";
 
 import LenisProvider from "../components/site/lenis-provider";
 import Cursor from "../components/site/cursor";
@@ -26,71 +23,35 @@ import Footer from "../components/site/footer";
 
 declare const __HF_DESIGN_INSPECTOR__: boolean;
 
-// Built-in defaults for any field that isn't set in app-meta.json.
-const DEFAULT_TITLE = "CW Car Rental | Explore Curaçao without a worry";
-const DEFAULT_DESCRIPTION =
-  "Quality cars, honest service, and a friend in Curaçao. CW is the proudly local car rental that hands you the island with the keys.";
-
-type AppMeta = {
-  og_title?: string | null;
-  og_description?: string | null;
-  og_image_url?: string | null;
-  favicon_url?: string | null;
-  og_video_url?: string | null;
-};
-
-const appMeta = appMetaJson as AppMeta;
-
-// favicon/og images live in THIS app's own /assets, so the host is never
-// inherent. app-meta.json may carry an absolute higgsfield-app URL with a STALE
-// host — baked from the app this one was copied/remixed/renamed from — which would
-// serve the wrong app's favicon/og. Strip any higgsfield-app host (prod
-// higgsfield.app + dev higgsfield-dev.app) down to a root-relative path so it
-// always resolves against whoever serves THIS page (preview / prod / custom
-// domain). Genuinely external URLs (a CDN image the owner set) are left absolute.
-const APP_HOST_ZONES = ["higgsfield.app", "higgsfield-dev.app"];
-
-function toOwnAssetUrl(value: string | null | undefined): string | null {
-  if (!value) return null;
-  if (value.startsWith("/")) return value; // already root-relative
-  try {
-    const u = new URL(value);
-    const isAppHost = APP_HOST_ZONES.some(
-      (zone) => u.hostname === zone || u.hostname.endsWith(`.${zone}`),
-    );
-    if (isAppHost) return u.pathname + u.search;
-    return value; // external host (CDN, etc.) — keep absolute
-  } catch {
-    return value; // not a parseable URL — leave as-is
-  }
-}
-
-function buildHead(meta: AppMeta) {
-  const title = meta.og_title ?? DEFAULT_TITLE;
-  const description = meta.og_description ?? DEFAULT_DESCRIPTION;
-  const ogImage = toOwnAssetUrl(meta.og_image_url);
-  const ogVideo = toOwnAssetUrl(meta.og_video_url);
-
+/**
+ * Tags every page shares. Each public route adds its own title, description,
+ * og:url and canonical through pageHead() in src/lib/seo.ts; the title and
+ * description here are the fallback for pages that set none (the 404).
+ * Everything is server-rendered into the HTML, which is what crawlers read.
+ */
+function buildHead() {
+  const ogImage = absoluteUrl(OG_IMAGE.path);
   return {
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title },
-      { name: "description", content: description },
+      { title: HOME_TITLE },
+      { name: "description", content: HOME_DESCRIPTION },
       { name: "theme-color", content: "#118C8C" },
-      { property: "og:title", content: title },
-      { property: "og:description", content: description },
+      { property: "og:site_name", content: SITE_NAME },
+      { property: "og:locale", content: "en_US" },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: ogImage ? "summary_large_image" : "summary" },
-      ...(ogImage
-        ? [
-            { property: "og:image", content: ogImage },
-            { name: "twitter:image", content: ogImage },
-          ]
-        : []),
-      // Cover video (og:video) — the animated counterpart of og:image; the
-      // Higgsfield feed cards also play it on hover.
-      ...(ogVideo ? [{ property: "og:video", content: ogVideo }] : []),
+      { property: "og:title", content: HOME_TITLE },
+      { property: "og:description", content: HOME_DESCRIPTION },
+      { property: "og:image", content: ogImage },
+      { property: "og:image:width", content: String(OG_IMAGE.width) },
+      { property: "og:image:height", content: String(OG_IMAGE.height) },
+      { property: "og:image:alt", content: OG_IMAGE.alt },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: HOME_TITLE },
+      { name: "twitter:description", content: HOME_DESCRIPTION },
+      { name: "twitter:image", content: ogImage },
+      { name: "twitter:image:alt", content: OG_IMAGE.alt },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -169,8 +130,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  // Read the committed page metadata at build time (no runtime fetch).
-  head: () => buildHead(appMeta),
+  head: () => buildHead(),
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,

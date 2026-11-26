@@ -7,18 +7,16 @@ import {
   WAYPOINTS,
 } from "../content/brand";
 import { BookCta } from "../components/site/nav";
+import { pageHead, pageTitle } from "../lib/seo";
 
 export const Route = createFileRoute("/about")({
-  head: () => ({
-    meta: [
-      { title: "About CW | The friend in Curaçao" },
-      {
-        name: "description",
-        content:
-          "Meet Clay Winklaar and the proudly local car rental he built. Pride, hospitality, and respect, with a full tank of island tips.",
-      },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      title: pageTitle("About"),
+      description:
+        "Meet Clay Winklaar and the proudly local car rental he built in Curaçao. Pride, hospitality and respect, with a full tank of island tips.",
+      path: "/about",
+    }),
   component: AboutPage,
 });
 
