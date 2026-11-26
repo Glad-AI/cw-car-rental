@@ -14,6 +14,10 @@ export const SITE_URL = "https://www.cw-carrental.com";
 
 export const SITE_NAME = BUSINESS_NAME;
 
+/** Google Search Console ownership token (HTML tag method). Must stay
+ *  byte-for-byte as Search Console issued it, or verification is lost. */
+export const GOOGLE_SITE_VERIFICATION = "YiPUBPQO6RoNcfDW74Lbwv6MYa8e0mrMdWvthy9jJmg";
+
 /** 1200x630, made from refs/cw_og.png. */
 export const OG_IMAGE = {
   path: "/assets/head/og-1200x630.jpg",

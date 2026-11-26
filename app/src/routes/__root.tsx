@@ -14,7 +14,14 @@ import { MotionConfig } from "framer-motion";
 
 import appCss from "../styles.css?url";
 import { reportHiggsfieldError } from "../lib/higgsfield-error-reporting";
-import { HOME_DESCRIPTION, HOME_TITLE, OG_IMAGE, SITE_NAME, absoluteUrl } from "../lib/seo";
+import {
+  GOOGLE_SITE_VERIFICATION,
+  HOME_DESCRIPTION,
+  HOME_TITLE,
+  OG_IMAGE,
+  SITE_NAME,
+  absoluteUrl,
+} from "../lib/seo";
 
 import LenisProvider from "../components/site/lenis-provider";
 import Cursor from "../components/site/cursor";
@@ -38,6 +45,7 @@ function buildHead() {
       { title: HOME_TITLE },
       { name: "description", content: HOME_DESCRIPTION },
       { name: "theme-color", content: "#118C8C" },
+      { name: "google-site-verification", content: GOOGLE_SITE_VERIFICATION },
       { property: "og:site_name", content: SITE_NAME },
       { property: "og:locale", content: "en_US" },
       { property: "og:type", content: "website" },
