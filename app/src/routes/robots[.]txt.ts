@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { SITE_URL } from "../lib/seo";
 
 export const Route = createFileRoute("/robots.txt")({
   server: {
     handlers: {
-      GET: async ({ request }) => {
-        const origin = new URL(request.url).origin;
+      GET: async () => {
         const body = [
           "User-agent: *",
           "Allow: /",
@@ -13,7 +13,8 @@ export const Route = createFileRoute("/robots.txt")({
           // to directly — robots.txt is a request, not a control.
           "Disallow: /admin",
           "",
-          `Sitemap: ${origin}/sitemap.xml`,
+          // Always the production host, whichever alias served this file.
+          `Sitemap: ${SITE_URL}/sitemap.xml`,
         ].join("\n");
         return new Response(body, {
           headers: {

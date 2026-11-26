@@ -1,10 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { SITE_URL } from '../lib/seo'
 
 export const Route = createFileRoute('/sitemap.xml')({
   server: {
     handlers: {
-      GET: async ({ request }) => {
-        const origin = new URL(request.url).origin
+      GET: async () => {
+        // Canonical host only: a preview or vercel.app alias must not list itself.
+        const origin = SITE_URL
         const today = new Date().toISOString().split('T')[0]
         // Public pages only. /admin is deliberately absent (and disallowed in
         // robots.txt); a booking confirmation has no stable URL to list.
