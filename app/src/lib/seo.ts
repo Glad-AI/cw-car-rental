@@ -6,7 +6,7 @@
  * Only claim what the site already says elsewhere. A description is a promise
  * in a search result, held to the same rule as the copy in src/content.
  */
-import { BUSINESS_NAME } from "../content/brand";
+import { BUSINESS_NAME, CONTACT } from "../content/brand";
 
 /** The production origin. Canonicals and og:url always point here, whichever
  *  host (preview, vercel.app alias) actually served the page. */
@@ -61,5 +61,31 @@ export function pageHead({
       { name: "twitter:description", content: description },
     ],
     links: [{ rel: "canonical", href: url }],
+  };
+}
+
+/**
+ * AutoRental structured data for the home page, read from CONTACT so the phone
+ * and email can never drift from the footer. Deliberately no rating, review or
+ * opening hours: nothing here that the business has not confirmed.
+ */
+export function autoRentalJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "AutoRental",
+    "@id": `${SITE_URL}/#business`,
+    name: SITE_NAME,
+    url: `${SITE_URL}/`,
+    telephone: CONTACT.whatsapp,
+    email: CONTACT.email,
+    image: absoluteUrl(OG_IMAGE.path),
+    logo: absoluteUrl("/icon-512.png"),
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Willemstad",
+      addressCountry: "CW",
+    },
+    areaServed: { "@type": "Country", name: "Curaçao" },
+    sameAs: [CONTACT.instagram],
   };
 }
