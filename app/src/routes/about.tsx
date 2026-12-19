@@ -22,7 +22,7 @@ export const Route = createFileRoute("/about")({
 
 function AboutPage() {
   return (
-    <main className="bg-white pt-[72px]">
+    <main className="bg-white pt-[88px]">
       <StorySection />
       <WhyCw />
       <Waypoints />

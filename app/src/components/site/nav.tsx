@@ -49,7 +49,7 @@ export default function Nav() {
           : 'bg-transparent'
       }`}
     >
-      <nav className="mx-auto flex h-[72px] max-w-[1160px] items-center justify-between px-5 md:px-8">
+      <nav className="mx-auto flex h-[88px] max-w-[1160px] items-center justify-between px-5 md:px-8">
         <Link to="/" aria-label="CW Car Rental, home" className="flex items-center">
           {/* The CW lockup, used as-is: never stretched, recolored, or redrawn.
               Its ink is dark teal on transparent, which would sink into the

@@ -9,7 +9,7 @@ import type { LegalDocument } from '../../content/legal/types'
  */
 export default function LegalDocumentPage({ doc }: { doc: LegalDocument }) {
   return (
-    <main className="min-h-dvh bg-[#f5f8f8] pt-[72px]">
+    <main className="min-h-dvh bg-[#f5f8f8] pt-[88px]">
       <article className="mx-auto max-w-[780px] px-5 pb-24 pt-12 md:px-8 md:pt-16">
         {doc.draft && (
           <p
