@@ -73,6 +73,17 @@ export default function Footer() {
             </Link>
           </nav>
           <p>Masha danki for driving with us.</p>
+          <p>
+            Designed by{' '}
+            <a
+              className="-my-3 inline-block py-3 text-white/75 underline decoration-white/30 underline-offset-4 transition-colors hover:text-cw-peach"
+              href="https://gladai.net"
+              target="_blank"
+              rel="noopener"
+            >
+              Glad AI
+            </a>
+          </p>
         </div>
       </div>
     </footer>
