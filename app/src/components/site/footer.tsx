@@ -76,7 +76,7 @@ export default function Footer() {
           <p>
             Designed by{' '}
             <a
-              className="-my-3 inline-block py-3 text-white/75 underline decoration-white/30 underline-offset-4 transition-colors hover:text-cw-peach"
+              className="-my-3 inline-block py-3 font-bold text-white/75 no-underline transition-colors hover:text-cw-peach"
               href="https://gladai.net"
               target="_blank"
               rel="noopener"
