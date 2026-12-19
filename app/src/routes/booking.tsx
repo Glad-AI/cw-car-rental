@@ -26,7 +26,7 @@ export const Route = createFileRoute("/booking")({
 function BookingPage() {
   const { car } = Route.useSearch();
   return (
-    <main className="min-h-dvh bg-[#f5f8f8] pt-[72px]">
+    <main className="min-h-dvh bg-[#f5f8f8] pt-[88px]">
       <div className="mx-auto max-w-[1160px] px-5 pb-24 pt-12 md:px-8 md:pt-16">
         <h1 className="text-center font-display text-[clamp(1.9rem,3.4vw,2.8rem)] font-extrabold tracking-tight text-cw-navy">
           Book your car

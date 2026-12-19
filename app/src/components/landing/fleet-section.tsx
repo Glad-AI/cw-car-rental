@@ -56,7 +56,7 @@ export default function FleetSection() {
   }, [])
 
   return (
-    <section id="fleet" ref={sectionRef} className="scroll-mt-[72px] bg-cw-mint-soft">
+    <section id="fleet" ref={sectionRef} className="scroll-mt-[88px] bg-cw-mint-soft">
       <div className="mx-auto max-w-[1160px] px-5 py-24 md:px-8 md:py-32">
         <div className="mx-auto max-w-[820px] text-center">
           <p className="cw-waypoint justify-center text-cw-teal">
