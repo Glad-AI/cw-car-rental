@@ -86,7 +86,10 @@ export default function Hero() {
   }, [reducedMotion])
 
   return (
-    <section className="relative isolate flex min-h-svh flex-col justify-center overflow-hidden">
+    // pt-[88px] = the fixed nav's height: the copy is centred in the space
+    // under the nav, not in the whole screen, so the gap between the logo and
+    // the copy matches the gap under the buttons.
+    <section className="relative isolate flex min-h-svh flex-col justify-center overflow-hidden pt-[88px]">
       {/* 1. Poster frame. Paints before the video element has decoded anything,
              and stays as the hero for good if the video is skipped. */}
       <div
