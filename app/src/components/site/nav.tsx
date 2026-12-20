@@ -55,7 +55,9 @@ export default function Nav() {
               bar. Over the dark hero footage: the light one (white ink, peach
               sun) with a soft shadow so it holds on bright frames too. On the
               white bar: the original dark teal one. No plate behind either. */}
-          <span className="relative block h-12 shrink-0">
+          {/* Nudged down: the lockup is top-heavy (big CW above small type), so
+              true centring reads as too close to the top edge. */}
+          <span className="relative block h-12 shrink-0 translate-y-1.5">
             <img
               src="/assets/cw-logo-lockup-480.png"
               alt=""
