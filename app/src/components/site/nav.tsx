@@ -3,7 +3,7 @@ import { Link, useRouterState } from '@tanstack/react-router'
 
 /**
  * Fixed nav. Over the landing hero it starts transparent with white marks and
- * eases into solid white, the same white as the logo plate, once the
+ * eases into solid white once the
  * atmosphere scrolls away (a real transition, not a hard cut). Inner pages
  * start on the white.
  *
@@ -51,20 +51,22 @@ export default function Nav() {
     >
       <nav className="mx-auto flex h-[88px] max-w-[1160px] items-center justify-between px-5 md:px-8">
         <Link to="/" aria-label="CW Car Rental, home" className="flex items-center">
-          {/* The CW lockup, used as-is: never stretched, recolored, or redrawn.
-              Its ink is dark teal on transparent, which would sink into the
-              dark hero footage, so it rides a white plate rather than being
-              knocked out to white. On the white nav the plate drops its shadow
-              and simply merges into the bar. */}
-          <span
-            className={`flex items-center rounded-xl bg-white px-2.5 py-1.5 transition-shadow duration-500 ${
-              solid ? '' : 'shadow-[0_2px_12px_rgba(2,48,71,0.16)]'
-            }`}
-          >
+          {/* Two versions of the CW lockup, stacked and cross-faded with the
+              bar. Over the dark hero footage: the light one (white ink, peach
+              sun) with a soft shadow so it holds on bright frames too. On the
+              white bar: the original dark teal one. No plate behind either. */}
+          <span className="relative block h-12 shrink-0">
             <img
               src="/assets/cw-logo-lockup-480.png"
               alt=""
-              className="h-11 w-auto shrink-0 select-none"
+              className={`h-12 w-auto select-none transition-opacity duration-500 ${solid ? 'opacity-100' : 'opacity-0'}`}
+              draggable={false}
+            />
+            <img
+              src="/assets/cw-logo-lockup-light-480.png"
+              alt=""
+              aria-hidden="true"
+              className={`absolute inset-0 h-12 w-auto select-none transition-opacity duration-500 [filter:drop-shadow(0_1px_2px_rgba(2,48,71,0.55))_drop-shadow(0_4px_14px_rgba(2,48,71,0.45))] ${solid ? 'opacity-0' : 'opacity-100'}`}
               draggable={false}
             />
           </span>

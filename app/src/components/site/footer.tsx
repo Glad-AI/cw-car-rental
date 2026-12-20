@@ -12,16 +12,14 @@ export default function Footer() {
       <div className="mx-auto max-w-[1160px] px-5 py-14 md:px-8">
         <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
-            {/* Dark teal ink on navy would disappear, so the lockup rides the
-                same white plate the nav uses. */}
-            <span className="inline-flex rounded-2xl bg-white px-4 py-3">
-              <img
-                src="/assets/cw-logo-lockup-480.png"
-                alt="CW Car Rental"
-                className="h-14 w-auto select-none"
-                draggable={false}
-              />
-            </span>
+            {/* The light lockup (white ink, the peach sun kept) sits straight
+                on the navy: no plate needed. */}
+            <img
+              src="/assets/cw-logo-lockup-light-480.png"
+              alt="CW Car Rental"
+              className="h-16 w-auto select-none"
+              draggable={false}
+            />
             <p className="mt-5 max-w-[36ch] text-[15px] leading-relaxed text-white/80">
               {POSITIONING}
             </p>
