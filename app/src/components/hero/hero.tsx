@@ -105,6 +105,14 @@ export default function Hero() {
         />
       )}
 
+      {/* 2b. A very light navy veil over the footage so the white copy and the
+             nav hold on bright frames: a faint even tint, a touch more on the
+             left where the copy sits and along the top behind the nav. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 [background:linear-gradient(to_right,rgba(2,48,71,0.26),rgba(2,48,71,0.08)_58%,rgba(2,48,71,0)_82%),linear-gradient(to_bottom,rgba(2,48,71,0.22),rgba(2,48,71,0)_26%),rgba(2,48,71,0.10)]"
+      />
+
       {/* 3. Copy. Vertically centred, held to the left of frame. The drone
              tracks the car, so it sits in one column for the whole loop
              (measured: x 49-55%, y 39-56% of the source frame); from md up the
