@@ -67,10 +67,13 @@ function buildHead() {
       // CW letters alone, which stay legible at tab and search-result size;
       // Google wants a multiple of 48px, hence the 48. The 180/192/512 icons
       // carry the full logo with the car, where there is room for it.
-      { rel: "icon", href: "/favicon.ico", sizes: "16x16 32x32 48x48" },
-      { rel: "icon", href: "/favicon-32.png", sizes: "32x32", type: "image/png" },
-      { rel: "icon", href: "/favicon-48.png", sizes: "48x48", type: "image/png" },
-      { rel: "icon", href: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      // The browser tab always gets the CW letters: the 192px full logo is no
+      // longer offered as a tab icon (some browsers picked it over the small
+      // ones); it stays in site.webmanifest for home screens. ?v=2 makes
+      // browsers that saved the old tab icon fetch again.
+      { rel: "icon", href: "/favicon.ico?v=2", sizes: "16x16 32x32 48x48" },
+      { rel: "icon", href: "/favicon-32.png?v=2", sizes: "32x32", type: "image/png" },
+      { rel: "icon", href: "/favicon-48.png?v=2", sizes: "48x48", type: "image/png" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
       { rel: "manifest", href: "/site.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
