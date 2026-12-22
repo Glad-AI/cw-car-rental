@@ -321,7 +321,7 @@ function CarPage() {
                           {formatDateShort(rental.pickupDate)}, {formatTime(rental.pickupTime)}
                         </Td>
                         <Td className="whitespace-nowrap text-cw-ink/70">
-                          {formatDateShort(rental.returnDate)}
+                          {formatDateShort(rental.returnDate)}, {formatTime(rental.returnTime)}
                           <span className="text-cw-ink/45"> · {rental.days}d</span>
                         </Td>
                         <Td align="right" className="font-semibold text-cw-navy">
@@ -547,8 +547,8 @@ function ListingEditor({ car }: { car: FleetCarDetail }) {
             </span>
           </span>
           <span className="mt-1 block text-[11px] text-cw-ink/50">
-            A flat price for a {MONTHLY_PERIOD_DAYS} day rental.
-            Set 0 to stop offering this car by the month.
+            A flat price for a {MONTHLY_PERIOD_DAYS} day rental. Set 0 to stop offering this car by
+            the month.
           </span>
         </label>
 

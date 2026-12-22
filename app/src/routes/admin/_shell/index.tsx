@@ -324,7 +324,8 @@ function DashboardPage() {
                         <span className="block text-[11px] text-cw-ink/45">{b.vehicleLabel}</span>
                       </Td>
                       <Td className="whitespace-nowrap text-cw-ink/70">
-                        {formatDateShort(b.pickupDate)} → {formatDateShort(b.returnDate)}
+                        {formatDateShort(b.pickupDate)}, {formatTime(b.pickupTime)} →{" "}
+                        {formatDateShort(b.returnDate)}, {formatTime(b.returnTime)}
                         <span className="text-cw-ink/45"> · {b.days}d</span>
                       </Td>
                       <Td align="right" className="font-semibold text-cw-navy">

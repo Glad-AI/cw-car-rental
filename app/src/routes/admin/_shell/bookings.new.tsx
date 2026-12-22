@@ -12,7 +12,8 @@
  *
  * THE PRICE, AND "SET OWN PRICE"
  *   By default the price comes from the same quoteRental() the website uses,
- *   with rates read from the database, and nothing can be typed.
+ *   with rates read from the database, and nothing can be typed. That covers
+ *   3 to 27 days; any other length needs an own price, which works for all.
  *
  *   "Set own price" is the one exception, and it is here on purpose: Clay
  *   sometimes agrees a deal on the phone that is not on the price list. With
@@ -50,6 +51,7 @@ import { Button, Field, Panel, StatusPill } from "../../../components/admin/ui";
 import { createBookingManually, fetchManualBookingOptions } from "../../../lib/api/admin.functions";
 import { formatDate, formatMoney } from "../../../lib/admin/format";
 import {
+  MAX_SELF_SERVICE_DAYS,
   MIN_RENTAL_DAYS,
   MONTHLY_PERIOD_DAYS,
   monthlyReturnDate,
@@ -63,13 +65,20 @@ import { CURRENCY_CODE } from "../../../lib/money";
 import type { PaymentStatus } from "../../../lib/supabase/types";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 interface NewBookingSearch {
   /** 'YYYY-MM-DD'. In the URL so the loader can answer availability for them. */
   pickup?: string;
   return?: string;
+  /** 'HH:MM', any time of day. */
+  pickupTime?: string;
+  returnTime?: string;
   type?: RentalType;
 }
+
+const asTime = (value: unknown) =>
+  typeof value === "string" && TIME_RE.test(value) ? value : undefined;
 
 export const Route = createFileRoute("/admin/_shell/bookings/new")({
   validateSearch: (search: Record<string, unknown>): NewBookingSearch => ({
@@ -77,6 +86,8 @@ export const Route = createFileRoute("/admin/_shell/bookings/new")({
       typeof search.pickup === "string" && DATE_RE.test(search.pickup) ? search.pickup : undefined,
     return:
       typeof search.return === "string" && DATE_RE.test(search.return) ? search.return : undefined,
+    pickupTime: asTime(search.pickupTime),
+    returnTime: asTime(search.returnTime),
     type: search.type === "monthly" ? "monthly" : search.type === "daily" ? "daily" : undefined,
   }),
   loaderDeps: ({ search }) => search,
@@ -86,7 +97,19 @@ export const Route = createFileRoute("/admin/_shell/bookings/new")({
     const pickup = deps.pickup ?? null;
     const end =
       deps.type === "monthly" && pickup ? monthlyReturnDate(pickup) : (deps.return ?? null);
-    return fetchManualBookingOptions({ data: { pickupDate: pickup, returnDate: end } });
+    // No answer until both times are in: "free" for a guessed 10:00 would be a
+    // guess. The date boxes stay filled either way.
+    const complete = Boolean(deps.pickupTime && deps.returnTime);
+    return fetchManualBookingOptions({
+      data: complete
+        ? {
+            pickupDate: pickup,
+            returnDate: end,
+            pickupTime: deps.pickupTime,
+            returnTime: deps.returnTime,
+          }
+        : {},
+    });
   },
   head: () => ({ meta: [{ title: "New booking | CW back office" }] }),
   component: NewBookingPage,
@@ -102,6 +125,10 @@ function NewBookingPage() {
   const returnDate =
     rentalType === "monthly" && pickupDate ? monthlyReturnDate(pickupDate) : (search.return ?? "");
 
+  // Held here as well as in the URL: a time box reports every keystroke, and
+  // waiting for a navigation to echo each one back would fight the typing.
+  const [pickupTime, setPickupTime] = useState(search.pickupTime ?? "");
+  const [returnTime, setReturnTime] = useState(search.returnTime ?? "");
   const [vehicleId, setVehicleId] = useState<string | null>(null);
   const [useExistingClient, setUseExistingClient] = useState(true);
   const [clientId, setClientId] = useState<string>("");
@@ -134,7 +161,11 @@ function NewBookingPage() {
   const picked = allVehicles.find((entry) => entry.vehicle.id === vehicleId) ?? null;
 
   const datesReady =
-    DATE_RE.test(pickupDate) && DATE_RE.test(returnDate) && returnDate > pickupDate;
+    DATE_RE.test(pickupDate) &&
+    DATE_RE.test(returnDate) &&
+    TIME_RE.test(pickupTime) &&
+    TIME_RE.test(returnTime) &&
+    `${returnDate}T${returnTime}` > `${pickupDate}T${pickupTime}`;
 
   // The same price book the site quotes from, called with the same inputs. The
   // server recomputes it from the database before writing — this is a preview,
@@ -157,6 +188,16 @@ function NewBookingPage() {
     router.navigate({ to: "/admin/bookings/new", search: { ...search, ...next } });
   }
 
+  /** Like setDates, but keeps the chosen car: the new answer for it arrives with
+   *  the reload, and the button stays off if it turns out to be taken. */
+  function setTimes(next: Pick<NewBookingSearch, "pickupTime" | "returnTime">) {
+    router.navigate({
+      to: "/admin/bookings/new",
+      search: (prev) => ({ ...prev, ...next }),
+      replace: true,
+    });
+  }
+
   async function submit() {
     if (busy) return;
     if (!picked) {
@@ -164,7 +205,7 @@ function NewBookingPage() {
       return;
     }
     if (!datesReady) {
-      setError("Enter a pickup date and a return date after it.");
+      setError("Enter a pickup and a return after it, both with a date and a time.");
       return;
     }
     if (useExistingClient && !clientId) {
@@ -206,6 +247,8 @@ function NewBookingPage() {
           rentalType,
           pickupDate,
           returnDate: rentalType === "monthly" ? null : returnDate,
+          pickupTime,
+          returnTime,
           pickupLocation,
           returnLocation,
           flightNumber: flightNumber.trim() || null,
@@ -255,10 +298,10 @@ function NewBookingPage() {
         <div className="space-y-4 lg:col-span-2">
           {/* ── dates ─────────────────────────────────────────────────── */}
           <Panel
-            title="Dates"
+            title="Dates and times"
             subtitle="Availability below is answered for these dates by the database, not guessed."
           >
-            <div className="grid gap-3 px-4 py-4 sm:grid-cols-3">
+            <div className="grid gap-3 px-4 py-4 sm:grid-cols-3 lg:grid-cols-5">
               <label className="block">
                 <span className={labelClass}>Rental type</span>
                 <select
@@ -278,6 +321,20 @@ function NewBookingPage() {
                   value={pickupDate}
                   min={options.today}
                   onChange={(e) => setDates({ pickup: e.target.value || undefined })}
+                  className={`mt-1 ${inputClass}`}
+                />
+              </label>
+
+              <label className="block">
+                <span className={labelClass}>Pickup time</span>
+                <input
+                  type="time"
+                  required
+                  value={pickupTime}
+                  onChange={(e) => {
+                    setPickupTime(e.target.value);
+                    setTimes({ pickupTime: e.target.value || undefined });
+                  }}
                   className={`mt-1 ${inputClass}`}
                 />
               </label>
@@ -305,7 +362,24 @@ function NewBookingPage() {
                 <span className="mt-1 block text-[11px] text-cw-ink/50">
                   {rentalType === "monthly"
                     ? `Fixed at ${MONTHLY_PERIOD_DAYS} days from the pickup.`
-                    : `The car is back that morning. Minimum ${MIN_RENTAL_DAYS} days.`}
+                    : `Standard prices cover ${MIN_RENTAL_DAYS} to ${MAX_SELF_SERVICE_DAYS} days. Set your own price for any other length.`}
+                </span>
+              </label>
+
+              <label className="block">
+                <span className={labelClass}>Return time</span>
+                <input
+                  type="time"
+                  required
+                  value={returnTime}
+                  onChange={(e) => {
+                    setReturnTime(e.target.value);
+                    setTimes({ returnTime: e.target.value || undefined });
+                  }}
+                  className={`mt-1 ${inputClass}`}
+                />
+                <span className="mt-1 block text-[11px] text-cw-ink/50">
+                  Any time of day, island time.
                 </span>
               </label>
             </div>
@@ -495,7 +569,7 @@ function NewBookingPage() {
                 label="Dates"
                 value={
                   datesReady
-                    ? `${formatDate(pickupDate)} → ${formatDate(returnDate)} · ${rentalDays(
+                    ? `${formatDate(pickupDate)}, ${pickupTime} → ${formatDate(returnDate)}, ${returnTime} · ${rentalDays(
                         pickupDate,
                         returnDate,
                       )} days`
@@ -630,6 +704,7 @@ function NewBookingPage() {
                     busy ||
                     !picked ||
                     !datesReady ||
+                    picked.vehicle.availability !== "free" ||
                     (quote !== null && !quote.ok && !ownPrice) ||
                     (ownPrice && ownPriceCents === null)
                   }

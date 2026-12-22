@@ -46,8 +46,6 @@ import { locationLabel } from "../../content/brand";
 import { supabaseAdmin } from "../supabase/admin.server";
 import {
   DEFAULT_HANDOVER_TIME,
-  PICKUP_TIME,
-  RETURN_TIME,
   ownPriceNeededMessage,
   quoteRental,
   rentalDays,
@@ -897,6 +895,9 @@ export interface ManualBookingInput {
   pickupDate: string;
   /** Ignored for a monthly rental, whose period is derived. */
   returnDate: string | null;
+  /** 'HH:MM:SS', any time of day. The public 08:00 to 20:00 list does not apply. */
+  pickupTime: string;
+  returnTime: string;
   pickupLocation: string;
   returnLocation: string;
   flightNumber: string | null;
@@ -940,13 +941,22 @@ export interface ManualBookingInput {
  */
 export async function createManualBooking(input: ManualBookingInput): Promise<ManualBookingResult> {
   const db = supabaseAdmin();
-  const window = resolveWindow(input.rentalType, input.pickupDate, input.returnDate);
+  const window = resolveWindow(
+    input.rentalType,
+    input.pickupDate,
+    input.returnDate,
+    input.pickupTime,
+    input.returnTime,
+  );
 
   if (!DATE_KEY_RE.test(window.pickupDate) || !DATE_KEY_RE.test(window.returnDate)) {
     return { ok: false, reason: "invalid", message: "Enter both dates as YYYY-MM-DD." };
   }
-  if (window.returnDate <= window.pickupDate) {
-    return { ok: false, reason: "invalid", message: "The return date must be after the pickup." };
+  if (
+    toTimestamp(window.returnDate, window.returnTime) <=
+    toTimestamp(window.pickupDate, window.pickupTime)
+  ) {
+    return { ok: false, reason: "invalid", message: "The return must be after the pickup." };
   }
 
   // 1. The car, and through it the listing that carries the price.
@@ -1013,9 +1023,9 @@ export async function createManualBooking(input: ManualBookingInput): Promise<Ma
       car_id: vehicle.listing_id,
       vehicle_id: vehicle.id,
       pickup_date: window.pickupDate,
-      pickup_time: PICKUP_TIME,
+      pickup_time: window.pickupTime,
       return_date: window.returnDate,
-      return_time: RETURN_TIME,
+      return_time: window.returnTime,
       pickup_location: input.pickupLocation.trim(),
       return_location: input.returnLocation.trim(),
       flight_number: input.flightNumber?.trim() || null,

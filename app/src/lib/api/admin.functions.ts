@@ -660,6 +660,10 @@ export const createBookingManually = createServerFn({ method: "POST" })
       rentalType: z.enum(RENTAL_TYPES),
       pickupDate: dateKeySchema,
       returnDate: dateKeySchema.nullish(),
+      // Required, and any time of day: only the public wizard is held to the
+      // fixed handover list.
+      pickupTime: anyTimeSchema,
+      returnTime: anyTimeSchema,
       pickupLocation: z
         .string()
         .trim()
@@ -700,6 +704,8 @@ export const createBookingManually = createServerFn({ method: "POST" })
       rentalType: data.rentalType,
       pickupDate: data.pickupDate,
       returnDate: data.returnDate ?? null,
+      pickupTime: data.pickupTime,
+      returnTime: data.returnTime,
       pickupLocation: data.pickupLocation,
       returnLocation: data.returnLocation,
       flightNumber: data.flightNumber ?? null,

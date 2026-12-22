@@ -26,14 +26,9 @@
  */
 export { formatMoney } from "../money";
 
-/** The handover time used when nobody chose one. The public wizard now asks
- *  for real times (HANDOVER_TIMES below); this default covers the paths that
- *  still do not, such as the CRM's manual booking form, and preselects the
- *  wizard's pickers. */
+/** Preselects the public wizard's time pickers, and stands in where a time was
+ *  not given. The back office always asks for real ones. */
 export const DEFAULT_HANDOVER_TIME = "10:00:00";
-/** Kept for the CRM's manual booking path, which has no time picker yet. */
-export const PICKUP_TIME = DEFAULT_HANDOVER_TIME;
-export const RETURN_TIME = DEFAULT_HANDOVER_TIME;
 
 /**
  * The wall-clock times a guest can pick for pickup and drop-off: every half

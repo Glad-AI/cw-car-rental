@@ -493,7 +493,9 @@ function EditForm({
                   ? quote.quote.rentalType === "monthly"
                     ? "Flat monthly rate"
                     : `${formatMoney(quote.quote.rateCents)} × ${quote.quote.days} days, at today's rate`
-                  : (quote ? ownPriceNeededMessage(quote) : "Pick the dates first."),
+                  : quote
+                    ? ownPriceNeededMessage(quote)
+                    : "Pick the dates first.",
                 !quote?.ok,
               )}
               {priceOption("own", "Set own price", "Type the total for the whole rental.")}

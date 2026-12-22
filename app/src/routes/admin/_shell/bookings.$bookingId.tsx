@@ -20,7 +20,10 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { CancelBookingButton, DeleteBookingButton } from "../../../components/admin/booking-actions";
+import {
+  CancelBookingButton,
+  DeleteBookingButton,
+} from "../../../components/admin/booking-actions";
 import { PrepAdvanceButton, PrepPipeline } from "../../../components/admin/prep-controls";
 import { LicensePhoto } from "../../../components/admin/license-photo";
 import AdminShell from "../../../components/admin/shell";
@@ -105,9 +108,9 @@ function BookingDetailPage() {
     <AdminShell
       admin={admin}
       title={booking.client.fullName}
-      subtitle={`${booking.car.label} · ${formatDate(booking.pickupDate)} → ${formatDate(
-        booking.returnDate,
-      )} · ref ${booking.ref}`}
+      subtitle={`${booking.car.label} · ${formatDate(booking.pickupDate)}, ${formatTime(
+        booking.pickupTime,
+      )} → ${formatDate(booking.returnDate)}, ${formatTime(booking.returnTime)} · ref ${booking.ref}`}
       actions={
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Link

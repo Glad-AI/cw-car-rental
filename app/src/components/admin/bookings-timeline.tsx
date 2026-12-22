@@ -92,6 +92,12 @@ function Bar({ bar }: { bar: TimelineBar }) {
       {cancelled && bar.span > 3 && (
         <span className="mr-1 shrink-0 text-[9px] font-bold uppercase">Cancelled</span>
       )}
+      {/* Handover times where there is room; the tooltip always has them. */}
+      {bar.span > 5 && !bar.clippedStart && (
+        <span className="mr-1 shrink-0 font-normal tabular-nums opacity-75">
+          {formatTime(bar.pickupTime)}
+        </span>
+      )}
       <span className={`truncate ${cancelled ? "line-through" : ""}`}>{bar.clientName}</span>
       {/* Payment is the one thing worth flagging on the calendar itself: an
           unpaid car about to go out is the expensive mistake.
@@ -101,6 +107,11 @@ function Bar({ bar }: { bar: TimelineBar }) {
           and it is labelled in the legend below. Keep the two in step. */}
       {!cancelled && bar.paymentStatus !== "paid" && bar.span > 2 && (
         <span className="ml-auto shrink-0 pl-1 font-bold opacity-70">ƒ</span>
+      )}
+      {bar.span > 5 && !bar.clippedEnd && (
+        <span className="ml-auto shrink-0 pl-1 font-normal tabular-nums opacity-75">
+          {formatTime(bar.returnTime)}
+        </span>
       )}
       {bar.clippedEnd && <span className="ml-auto shrink-0 pl-1 opacity-60">›</span>}
     </Link>

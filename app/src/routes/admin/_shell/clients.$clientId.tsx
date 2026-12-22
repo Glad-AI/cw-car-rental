@@ -232,8 +232,8 @@ function ClientPage() {
               <p className="mb-3 max-w-[80ch] text-[12px] leading-relaxed text-cw-ink/60">
                 A booking reuses an existing guest rather than overwriting one, so the same person
                 can end up as more than one record and a record can hold details they have since
-                changed. Nothing here picks a winner: that would quietly delete whichever version
-                is right. Check which is current, and treat the others as history.
+                changed. Nothing here picks a winner: that would quietly delete whichever version is
+                right. Check which is current, and treat the others as history.
               </p>
               <ul className="divide-y divide-cw-navy/8 border-t border-cw-navy/8">
                 {client.duplicates.map((dup) => (
@@ -336,7 +336,7 @@ function ClientPage() {
                       <Td className="text-cw-ink/70">{booking.carLabel}</Td>
                       <Td className="whitespace-nowrap text-cw-ink/70">
                         {formatDate(booking.pickupDate)}, {formatTime(booking.pickupTime)} →{" "}
-                        {formatDateShort(booking.returnDate)}
+                        {formatDateShort(booking.returnDate)}, {formatTime(booking.returnTime)}
                         <span className="block text-[11px] text-cw-ink/45">
                           {booking.days} {booking.days === 1 ? "day" : "days"} · booked{" "}
                           {formatDateShort(booking.createdAt.slice(0, 10))}
