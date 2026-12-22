@@ -268,19 +268,24 @@ export const PICKUP_LOCATIONS: PickupLocation[] = [
     fill: 'Curaçao International Airport (CUR)',
   },
   {
-    id: 'willemstad',
-    label: 'Willemstad, Punda or Otrobanda',
-    chip: 'Willemstad',
-    fill: 'Willemstad',
+    id: 'cruise-terminal',
+    label: 'Cruise Terminal (Mega Pier)',
+    chip: 'Cruise Terminal (Mega Pier)',
+    fill: 'Cruise Terminal (Mega Pier)',
   },
   { id: 'hotel', label: 'Your hotel or resort', chip: 'Your hotel', fill: 'Hotel: ' },
 ]
+
+/** Options that are no longer offered, for bookings that stored their id. */
+const RETIRED_LOCATION_LABELS: Record<string, string> = {
+  willemstad: 'Willemstad, Punda or Otrobanda',
+}
 
 /** Longest address the booking form and the server accept. */
 export const LOCATION_MAX_LENGTH = 200
 
 /** Shown under both address fields. */
-export const LOCATION_HELPER = 'Anywhere in Curaçao'
+export const LOCATION_HELPER = 'Anywhere else in Curaçao: type the exact address.'
 
 /**
  * A stored pickup or drop-off location, as it should be shown.
@@ -293,7 +298,8 @@ export const LOCATION_HELPER = 'Anywhere in Curaçao'
  */
 export function locationLabel(stored: string | null | undefined): string {
   const value = (stored ?? '').trim()
-  return PICKUP_LOCATIONS.find((l) => l.id === value.toLowerCase())?.label ?? value
+  const id = value.toLowerCase()
+  return PICKUP_LOCATIONS.find((l) => l.id === id)?.label ?? RETIRED_LOCATION_LABELS[id] ?? value
 }
 
 /** True when the hotel chip's prefix was left unfinished ("Hotel:"). */
