@@ -238,7 +238,9 @@ function BookingDetailPage() {
                   : booking.discountPct > 0
                     ? // Only a booking from before Nov 2026 can carry one.
                       `${booking.discountPct}% long stay discount applied when it was booked`
-                    : "Days times the daily rate"
+                    : custom
+                      ? "Price set by hand"
+                      : "Days times the daily rate"
               }
             />
             {/* Listing and vehicle, labelled as the different things they are.
@@ -309,7 +311,11 @@ function BookingDetailPage() {
             {custom && (
               <div className="mt-2 rounded-lg bg-cw-yellow-soft px-2.5 py-2 text-[12px] text-[#8a6a04]">
                 <p className="font-semibold">
-                  Custom price, standard would have been {formatMoneyExact(custom.standardCents)}
+                  {custom.standardCents !== null
+                    ? `Custom price, standard would have been ${formatMoneyExact(custom.standardCents)}`
+                    : booking.days > 28
+                      ? "Custom price (over 28 days)"
+                      : `Custom price (${booking.days} ${booking.days === 1 ? "day" : "days"}, no standard price)`}
                 </p>
                 {custom.note && <p className="mt-1 whitespace-pre-wrap">Reason: {custom.note}</p>}
               </div>

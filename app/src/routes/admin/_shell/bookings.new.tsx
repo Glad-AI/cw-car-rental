@@ -53,6 +53,7 @@ import {
   MIN_RENTAL_DAYS,
   MONTHLY_PERIOD_DAYS,
   monthlyReturnDate,
+  ownPriceNeededMessage,
   quoteRental,
   rentalDays,
   type RentalType,
@@ -504,7 +505,9 @@ function NewBookingPage() {
 
               {quote && !quote.ok && (
                 <p className="rounded-lg bg-cw-yellow-soft px-3 py-2 text-[12px] text-[#8a6a04]">
-                  {quote.message}
+                  {ownPrice
+                    ? `No standard price exists for ${quote.days} days. Your own price is the total.`
+                    : ownPriceNeededMessage(quote)}
                 </p>
               )}
 
@@ -627,7 +630,7 @@ function NewBookingPage() {
                     busy ||
                     !picked ||
                     !datesReady ||
-                    (quote !== null && !quote.ok) ||
+                    (quote !== null && !quote.ok && !ownPrice) ||
                     (ownPrice && ownPriceCents === null)
                   }
                   onClick={submit}

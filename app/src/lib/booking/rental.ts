@@ -215,6 +215,20 @@ export const CUSTOM_QUOTE_MESSAGE =
   "Message us and we will put together a custom quote.";
 
 /**
+ * What the BACK OFFICE says when the price list has no answer. "Message us" is
+ * for guests; an admin can simply set the price.
+ */
+export function ownPriceNeededMessage(refusal: { reason: QuoteRefusal; days: number }): string {
+  if (refusal.reason === "custom_quote") {
+    return `There is no standard price for ${refusal.days} days. Switch on "Set own price" to book it.`;
+  }
+  if (refusal.reason === "below_minimum") {
+    return `${MIN_RENTAL_MESSAGE} Switch on "Set own price" to book it anyway.`;
+  }
+  return 'This car has no monthly rate. Switch on "Set own price", or pick another car.';
+}
+
+/**
  * THE pricing rule, for both products.
  *
  * The server calls this with rates it read from the database and dates it

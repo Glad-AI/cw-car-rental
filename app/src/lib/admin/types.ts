@@ -270,9 +270,10 @@ export interface BookingDetail {
   /**
    * Set when an admin priced this booking by hand ("Set own price").
    * `totalCents` is then their custom total; `standardCents` is what the price
-   * list would have charged at the time. Null for every normal booking.
+   * list would have charged at the time, or null where it has no price for that
+   * length (28 days and over). Null for every normal booking.
    */
-  priceOverride: { standardCents: number; note: string | null } | null;
+  priceOverride: { standardCents: number | null; note: string | null } | null;
   /** ISO instant the after-care thank-you email went out, or null. */
   aftercareSentAt: string | null;
   bookingStatus: BookingStatus;

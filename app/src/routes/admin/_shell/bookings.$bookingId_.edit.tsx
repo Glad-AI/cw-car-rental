@@ -31,7 +31,12 @@ import {
 import { setFlash } from "../../../lib/admin/flash";
 import { formatDate, formatMoney, formatTime } from "../../../lib/admin/format";
 import type { BookingDetail, ManualBookingOptions } from "../../../lib/admin/types";
-import { MONTHLY_PERIOD_DAYS, quoteRental, rentalDays } from "../../../lib/booking/rental";
+import {
+  MONTHLY_PERIOD_DAYS,
+  ownPriceNeededMessage,
+  quoteRental,
+  rentalDays,
+} from "../../../lib/booking/rental";
 import { CURRENCY_CODE } from "../../../lib/money";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -477,7 +482,7 @@ function EditForm({
                 "keep",
                 `Keep ${formatMoney(booking.totalCents)}`,
                 "The total that was agreed stays as it is.",
-                basisChanged && quote !== null && !quote.ok,
+                basisChanged && quote !== null && !quote.ok && !booking.priceOverride,
               )}
               {priceOption(
                 "standard",
@@ -488,7 +493,7 @@ function EditForm({
                   ? quote.quote.rentalType === "monthly"
                     ? "Flat monthly rate"
                     : `${formatMoney(quote.quote.rateCents)} × ${quote.quote.days} days, at today's rate`
-                  : (quote?.message ?? "Pick the dates first."),
+                  : (quote ? ownPriceNeededMessage(quote) : "Pick the dates first."),
                 !quote?.ok,
               )}
               {priceOption("own", "Set own price", "Type the total for the whole rental.")}

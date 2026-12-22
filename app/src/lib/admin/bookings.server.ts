@@ -48,6 +48,7 @@ import {
   DEFAULT_HANDOVER_TIME,
   PICKUP_TIME,
   RETURN_TIME,
+  ownPriceNeededMessage,
   quoteRental,
   rentalDays,
   resolveWindow,
@@ -566,7 +567,7 @@ function toBookingDetail(raw: RawDetailRow, otherBookings: number): BookingDetai
     priceOverride:
       raw.price_override_cents !== null
         ? {
-            standardCents: raw.standard_price_cents ?? raw.total_price,
+            standardCents: raw.standard_price_cents,
             note: raw.price_override_note,
           }
         : null,
@@ -985,20 +986,20 @@ export async function createManualBooking(input: ManualBookingInput): Promise<Ma
     pickupDate: window.pickupDate,
     returnDate: window.returnDate,
   });
-  if (!priced.ok) {
-    return { ok: false, reason: priced.reason, message: priced.message };
-  }
-  const quote = priced.quote;
-
-  // 2b. "Set own price". The standard quote above is still computed, for two
-  //     reasons: its refusals (too short, no monthly rate) apply to a custom
-  //     price too, and the figure is stored beside the custom one so the
-  //     booking can always say what the price list would have charged.
+  // 2b. "Set own price". An admin's own total is good for ANY length, including
+  //     the ones the price list refuses: 28 days and over is precisely where
+  //     Clay agrees a price by hand. Without it, the refusal stands. The
+  //     standard figure is stored beside the custom one wherever one exists.
   const override = input.priceOverride;
+  if (!priced.ok && !override) {
+    return { ok: false, reason: priced.reason, message: ownPriceNeededMessage(priced) };
+  }
+  const standardCents = priced.ok ? priced.quote.totalCents : null;
   if (override && !(Number.isInteger(override.totalCents) && override.totalCents > 0)) {
     return { ok: false, reason: "invalid", message: "A custom price must be more than zero." };
   }
-  const finalTotalCents = override ? override.totalCents : quote.totalCents;
+  const finalTotalCents = override?.totalCents ?? standardCents;
+  if (finalTotalCents === null) throw new Error("Manual booking: no price"); // unreachable
 
   // 3. The guest: an existing record, or a new one.
   const clientId = await resolveClient(input);
@@ -1019,14 +1020,14 @@ export async function createManualBooking(input: ManualBookingInput): Promise<Ma
       return_location: input.returnLocation.trim(),
       flight_number: input.flightNumber?.trim() || null,
       total_price: finalTotalCents,
-      rental_type: quote.rentalType,
+      rental_type: input.rentalType,
       // Length discounts no longer exist. The columns stay (older bookings
       // carry real values in them) and every new booking writes zero.
       discount_pct: 0,
       discount_cents: 0,
       price_override_cents: override ? override.totalCents : null,
       price_override_note: override ? override.note?.trim() || null : null,
-      standard_price_cents: override ? quote.totalCents : null,
+      standard_price_cents: override ? standardCents : null,
       booking_status: input.bookingStatus,
       payment_status: input.paymentStatus,
       special_requests: input.specialRequests?.trim() || null,

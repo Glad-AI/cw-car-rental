@@ -23,6 +23,7 @@ import { isCountry } from "../../content/countries";
 import { LICENSE_BUCKET, LICENSE_PHOTO_PATH_RE } from "../booking/license";
 import {
   MONTHLY_PERIOD_DAYS,
+  ownPriceNeededMessage,
   quoteRental,
   rentalDays,
   toTimestamp,
@@ -122,11 +123,10 @@ function resolvePrice(
     pickupDate: input.pickupDate,
     returnDate: input.returnDate,
   });
-  if (!quote.ok) return refuse("invalid", quote.message);
-
   const base = { rental_type: rentalType, discount_pct: 0, discount_cents: 0 };
 
   if (input.price.mode === "standard") {
+    if (!quote.ok) return refuse("invalid", ownPriceNeededMessage(quote));
     return {
       ok: true,
       columns: {
@@ -137,6 +137,12 @@ function resolvePrice(
         standard_price_cents: null,
       },
     };
+  }
+
+  // No standard price for this length: a price-list total cannot simply be
+  // carried over to it. Someone has to name the price, unless they already did.
+  if (!quote.ok && input.price.mode === "keep" && current.price_override_cents === null) {
+    return refuse("invalid", ownPriceNeededMessage(quote));
   }
 
   // Keeping an agreed total over different dates or a different car makes it a
@@ -158,7 +164,7 @@ function resolvePrice(
       total_price: own.totalCents,
       price_override_cents: own.totalCents,
       price_override_note: own.note,
-      standard_price_cents: quote.quote.totalCents,
+      standard_price_cents: quote.ok ? quote.quote.totalCents : null,
     },
   };
 }
