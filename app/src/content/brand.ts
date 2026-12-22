@@ -125,7 +125,7 @@ export interface Vehicle {
   accent: 'peach' | 'yellow' | 'mint' | 'pink' | 'teal'
 }
 
-/** The real CW fleet, at the confirmed XCG price list (Aug 2026). A daily
+/** The real CW fleet, at the confirmed XCG price list (daily rates Dec 2026, monthly Aug 2026). A daily
  *  rental is days x pricePerDay and a monthly one is pricePerMonth, flat;
  *  see quoteRental in src/lib/booking/rental.ts. */
 export const FLEET: Vehicle[] = [
@@ -136,7 +136,7 @@ export const FLEET: Vehicle[] = [
     tagline: 'The sharp one. Comfortable on long days, happy on the road to Westpunt.',
     seats: 5,
     transmission: 'Automatic',
-    pricePerDay: 70,
+    pricePerDay: 75,
     pricePerMonth: 1900,
     photo: '/assets/fleet/mazda-3-grey-900.webp',
     accent: 'yellow',
@@ -148,7 +148,7 @@ export const FLEET: Vehicle[] = [
     tagline: 'The reliable all rounder. Beach bags fit, fuel bills stay tiny.',
     seats: 5,
     transmission: 'Automatic',
-    pricePerDay: 70,
+    pricePerDay: 75,
     pricePerMonth: 1900,
     photo: '/assets/fleet/nissan-versa-red-900.webp',
     accent: 'mint',
@@ -160,7 +160,7 @@ export const FLEET: Vehicle[] = [
     tagline: 'Same easy Versa in cool silver, great for families heading to Hofi Mango.',
     seats: 5,
     transmission: 'Automatic',
-    pricePerDay: 70,
+    pricePerDay: 75,
     pricePerMonth: 1900,
     photo: '/assets/fleet/nissan-versa-silver-900.webp',
     accent: 'pink',
@@ -172,7 +172,7 @@ export const FLEET: Vehicle[] = [
     tagline: 'Small, nimble, perfect for Willemstad streets and easy parking.',
     seats: 4,
     transmission: 'Automatic',
-    pricePerDay: 60,
+    pricePerDay: 65,
     pricePerMonth: 1600,
     photo: '/assets/fleet/chevrolet-spark-black-900.webp',
     accent: 'teal',
