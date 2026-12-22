@@ -45,11 +45,13 @@
 import { locationLabel } from "../../content/brand";
 import { supabaseAdmin } from "../supabase/admin.server";
 import {
+  DEFAULT_HANDOVER_TIME,
   PICKUP_TIME,
   RETURN_TIME,
   quoteRental,
   rentalDays,
   resolveWindow,
+  toTimestamp,
   type RentalType,
 } from "../booking/rental";
 import type {
@@ -258,7 +260,10 @@ function toRentalForBar(raw: RawBoardRow): RentalForBar {
  * throwing: the value comes out of the URL, and a bad one should show the
  * calendar, not an error page.
  */
-export async function getBookingsBoard(month?: string | null): Promise<BookingsBoardData> {
+export async function getBookingsBoard(
+  month?: string | null,
+  cancelled: BookingFilters["cancelled"] = null,
+): Promise<BookingsBoardData> {
   const now = curacaoNow();
   const currentMonth = monthKeyOf(now.today);
   const grid = monthGrid(isMonthKey(month) ? month : currentMonth);
@@ -313,13 +318,17 @@ export async function getBookingsBoard(month?: string | null): Promise<BookingsB
   // toBars applies the exact column rule and drops whatever the wider SQL
   // window over-fetched; the fleet page builds its own timeline through the same
   // function, which is what keeps one bar from being drawn two ways.
-  const bars = toBars(raw.map(toRentalForBar), grid);
+  const shown = raw.filter(
+    (b) => cancelled === null || (b.booking_status === CANCELLED) === (cancelled === "only"),
+  );
+  const bars = toBars(shown.map(toRentalForBar), grid);
 
   const barsByVehicle = new Map<string, TimelineBar[]>();
   const prepCounts = zeroPrepCounts();
 
   for (const bar of bars) {
-    prepCounts[bar.prepStatus]++;
+    // A cancelled booking has no prep to do, so it is not in the work queue.
+    if (bar.bookingStatus !== CANCELLED) prepCounts[bar.prepStatus]++;
     const list = barsByVehicle.get(bar.vehicleId);
     if (list) list.push(bar);
     else barsByVehicle.set(bar.vehicleId, [bar]);
@@ -379,7 +388,7 @@ export async function getBookingsBoard(month?: string | null): Promise<BookingsB
  * is the order the work happens in — a prep queue read top to bottom is the
  * morning's job list.
  *
- * `prepCounts` is computed across EVERY booking, not the filtered set: those
+ * `prepCounts` is computed across every live booking, not the filtered set: those
  * numbers label the filter chips, and a count that moves when you click it is
  * useless for deciding whether to click it.
  */
@@ -390,6 +399,8 @@ export async function getBookingsList(filters: BookingFilters): Promise<Bookings
 
   if (filters.prep.length > 0) query = query.in("prep_status", filters.prep);
   if (filters.carId) query = query.eq("car_id", filters.carId);
+  if (filters.cancelled === "hide") query = query.neq("booking_status", CANCELLED);
+  if (filters.cancelled === "only") query = query.eq("booking_status", CANCELLED);
   // Overlap again, so the list and the calendar always contain the same set for
   // the same window. `to` is inclusive: a rental picked up ON the last day of
   // the range is in the range.
@@ -398,7 +409,7 @@ export async function getBookingsList(filters: BookingFilters): Promise<Bookings
 
   const [listRes, prepRes, carsRes] = await Promise.all([
     query.order("pickup_at", { ascending: true }).limit(LIST_LIMIT),
-    db.from("bookings").select("prep_status"),
+    db.from("bookings").select("prep_status").neq("booking_status", CANCELLED),
     db.from("cars").select("id, model, color").order("daily_rate", { ascending: false }),
   ]);
 
@@ -490,7 +501,7 @@ interface RawDetailRow {
   } | null;
 }
 
-function toBookingDetail(raw: RawDetailRow): BookingDetail {
+function toBookingDetail(raw: RawDetailRow, otherBookings: number): BookingDetail {
   const days = rentalDays(raw.pickup_date, raw.return_date);
   const car = raw.cars;
   const vehicle = raw.vehicles;
@@ -509,6 +520,7 @@ function toBookingDetail(raw: RawDetailRow): BookingDetail {
       hasLicensePhoto: Boolean(client?.license_photo_path),
       dateOfBirth: client?.date_of_birth ?? null,
       countryOfResidence: client?.country_of_residence ?? null,
+      otherBookings,
     },
     car: {
       id: car?.id ?? raw.car_id,
@@ -594,7 +606,19 @@ export async function getBookingDetail(bookingId: string): Promise<BookingDetail
 
   if (error) throw new Error(`Booking detail: failed to load: ${error.message}`);
   if (!data) return null;
-  return toBookingDetail(data as unknown as RawDetailRow);
+  return withGuestHistory(data as unknown as RawDetailRow);
+}
+
+/** The detail, plus how many other bookings its guest has. Edits to the guest
+ *  reach all of those, and a guest with none can be removed with the booking. */
+async function withGuestHistory(raw: RawDetailRow): Promise<BookingDetail> {
+  const { count, error } = await supabaseAdmin()
+    .from("bookings")
+    .select("id", { count: "exact", head: true })
+    .eq("client_id", raw.client_id)
+    .neq("id", raw.id);
+  if (error) throw new Error(`Booking detail: failed to count bookings: ${error.message}`);
+  return toBookingDetail(raw, count ?? 0);
 }
 
 /* ── writes ────────────────────────────────────────────────────────────────── */
@@ -658,7 +682,7 @@ export async function setBookingPrepStatus(input: {
     };
   }
 
-  return { ok: true, booking: toBookingDetail(data as unknown as RawDetailRow) };
+  return { ok: true, booking: await withGuestHistory(data as unknown as RawDetailRow) };
 }
 
 /**
@@ -688,7 +712,7 @@ export async function setBookingAdminNotes(input: {
   if (error) throw new Error(`Booking notes: failed to save: ${error.message}`);
   if (!data) return NOT_FOUND;
 
-  return { ok: true, booking: toBookingDetail(data as unknown as RawDetailRow) };
+  return { ok: true, booking: await withGuestHistory(data as unknown as RawDetailRow) };
 }
 
 /* ── taking a booking by hand ──────────────────────────────────────────────── */
@@ -711,7 +735,14 @@ export async function setBookingAdminNotes(input: {
 export async function getManualBookingOptions(input: {
   pickupDate?: string | null;
   returnDate?: string | null;
+  /** 'HH:MM:SS'. */
+  pickupTime?: string | null;
+  returnTime?: string | null;
+  /** The booking being edited, which must not count as holding its own car. */
+  excludeBookingId?: string | null;
 }): Promise<ManualBookingOptions> {
+  const pickupAt = toTimestamp(input.pickupDate ?? "", input.pickupTime ?? DEFAULT_HANDOVER_TIME);
+  const returnAt = toTimestamp(input.returnDate ?? "", input.returnTime ?? DEFAULT_HANDOVER_TIME);
   const now = curacaoNow();
   const db = supabaseAdmin();
 
@@ -722,7 +753,7 @@ export async function getManualBookingOptions(input: {
     !!input.returnDate &&
     DATE_KEY_RE.test(input.pickupDate) &&
     DATE_KEY_RE.test(input.returnDate) &&
-    input.returnDate > input.pickupDate;
+    returnAt > pickupAt;
 
   const [carsRes, vehiclesRes, clientsRes, rentalsRes, overlapRes] = await Promise.all([
     db
@@ -741,13 +772,13 @@ export async function getManualBookingOptions(input: {
     hasWindow
       ? db
           .from("bookings")
-          .select("vehicle_id, return_date, clients ( full_name )")
+          .select("id, vehicle_id, return_date, clients ( full_name )")
           .neq("booking_status", CANCELLED)
           // The same half-open overlap the exclusion constraint applies, on the
           // same generated columns — so what this screen shows as free is what
           // the insert will actually accept, give or take the seconds between.
-          .lt("pickup_at", `${input.returnDate}T${RETURN_TIME}`)
-          .gt("return_at", `${input.pickupDate}T${PICKUP_TIME}`)
+          .lt("pickup_at", returnAt)
+          .gt("return_at", pickupAt)
       : Promise.resolve({ data: [], error: null }),
   ]);
 
@@ -780,11 +811,14 @@ export async function getManualBookingOptions(input: {
     created_at: string;
   }[];
 
-  const overlapping = (overlapRes.data ?? []) as unknown as {
-    vehicle_id: string;
-    return_date: string;
-    clients: { full_name: string } | null;
-  }[];
+  const overlapping = (
+    (overlapRes.data ?? []) as unknown as {
+      id: string;
+      vehicle_id: string;
+      return_date: string;
+      clients: { full_name: string } | null;
+    }[]
+  ).filter((b) => b.id !== input.excludeBookingId);
   const takenBy = new Map(overlapping.map((b) => [b.vehicle_id, b]));
 
   const rentalCounts = new Map<string, number>();

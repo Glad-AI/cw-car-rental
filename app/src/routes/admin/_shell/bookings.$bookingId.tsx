@@ -20,6 +20,7 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { CancelBookingButton, DeleteBookingButton } from "../../../components/admin/booking-actions";
 import { PrepAdvanceButton, PrepPipeline } from "../../../components/admin/prep-controls";
 import { LicensePhoto } from "../../../components/admin/license-photo";
 import AdminShell from "../../../components/admin/shell";
@@ -43,6 +44,7 @@ import {
   formatMoneyExact,
   formatTime,
 } from "../../../lib/admin/format";
+import { useNotice } from "../../../lib/admin/flash";
 import type { BookingDetail } from "../../../lib/admin/types";
 
 export const Route = createFileRoute("/admin/_shell/bookings/$bookingId")({
@@ -62,7 +64,7 @@ export const Route = createFileRoute("/admin/_shell/bookings/$bookingId")({
 
 function BookingDetailPage() {
   const { admin, booking, ledger } = Route.useLoaderData();
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useNotice();
 
   // A booking can legitimately be missing: a bookmarked link to something that
   // was deleted, or a mistyped id. Say so and offer the way back rather than
@@ -87,6 +89,7 @@ function BookingDetailPage() {
     );
   }
 
+  const cancelled = booking.bookingStatus === "cancelled";
   const monthly = booking.rentalType === "monthly";
   // Only meaningful for a daily rental: a monthly booking has no per-day price
   // to compare, so comparing one would manufacture a warning out of nothing.
@@ -113,13 +116,22 @@ function BookingDetailPage() {
           >
             ‹ All bookings
           </Link>
+          {!cancelled && (
+            <Link
+              to="/admin/bookings/$bookingId/edit"
+              params={{ bookingId: booking.id }}
+              className="rounded-lg border border-cw-navy/15 bg-white px-3 py-1.5 text-[13px] font-semibold text-cw-navy transition-colors hover:border-cw-teal hover:text-cw-teal"
+            >
+              Edit booking
+            </Link>
+          )}
           {/* Cash and keys change hands at the same moment, so the two
               actions sit side by side; they stay separate so neither forces
               the other (see CollectCashButton). */}
           <CollectCashButton
             bookingId={booking.id}
             ledger={ledger}
-            cancelled={booking.bookingStatus === "cancelled"}
+            cancelled={cancelled}
             onNotice={setNotice}
           />
           <PrepAdvanceButton
@@ -146,6 +158,14 @@ function BookingDetailPage() {
           >
             Dismiss
           </button>
+        </div>
+      )}
+
+      {cancelled && (
+        <div className="mb-3 rounded-lg border border-[#b3261e]/25 bg-[#fdecec] px-3 py-2.5 text-[13px] text-[#b3261e]">
+          <strong className="mr-2 font-display uppercase tracking-[0.06em]">Cancelled</strong>
+          The car is free for these dates again. The booking and its payments are kept, and it does
+          not count as revenue.
         </div>
       )}
 
@@ -494,6 +514,18 @@ function BookingDetailPage() {
 
         <AdminNotes booking={booking} />
       </div>
+
+      {/* ── cancel and delete ────────────────────────────────────────────── */}
+      <Panel
+        className="mt-4"
+        title="Cancel or delete"
+        subtitle="Cancelling keeps the record and frees the car. Deleting removes it for good."
+      >
+        <div className="flex flex-wrap gap-2 px-4 py-4">
+          {!cancelled && <CancelBookingButton booking={booking} ledger={ledger} />}
+          <DeleteBookingButton booking={booking} ledger={ledger} />
+        </div>
+      </Panel>
     </AdminShell>
   );
 }
@@ -518,6 +550,22 @@ function AdminNotes({ booking }: { booking: BookingDetail }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+
+  // Editing or cancelling the booking appends a line to these notes while this
+  // box is on screen. Take the new text over, or the next save would erase it;
+  // keep anything half typed and add the new line under it.
+  const [seen, setSeen] = useState(booking.adminNotes ?? "");
+  const stored = booking.adminNotes ?? "";
+  if (stored !== seen) {
+    setSeen(stored);
+    setDraft(
+      draft.trim() === seen.trim()
+        ? stored
+        : stored.startsWith(seen) && draft.trim() !== stored.trim()
+          ? draft + stored.slice(seen.length)
+          : draft,
+    );
+  }
 
   const dirty = draft.trim() !== (booking.adminNotes ?? "").trim();
 
@@ -558,7 +606,7 @@ function AdminNotes({ booking }: { booking: BookingDetail }) {
         <textarea
           value={draft}
           rows={6}
-          maxLength={5000}
+          maxLength={20000}
           onChange={(e) => {
             setDraft(e.target.value);
             setSaved(false);
@@ -593,7 +641,7 @@ function AdminNotes({ booking }: { booking: BookingDetail }) {
             </Button>
           )}
           <span className="ml-auto text-[11px] tabular-nums text-cw-ink/40">
-            {draft.length}/5000
+            {draft.length}/20000
           </span>
         </div>
       </div>

@@ -340,6 +340,16 @@ export interface Database {
     Views: Record<never, never>;
     Functions: {
       is_admin: { Args: Record<never, never>; Returns: boolean };
+      /** Service role only (0013). */
+      admin_delete_booking: {
+        Args: { p_booking_id: string; p_expected_payments: number; p_delete_client: boolean };
+        Returns: {
+          status: "deleted" | "not_found" | "payments_changed";
+          payments?: number;
+          client_deleted?: boolean;
+          license_photo_path?: string | null;
+        };
+      };
     };
     Enums: Record<never, never>;
   };

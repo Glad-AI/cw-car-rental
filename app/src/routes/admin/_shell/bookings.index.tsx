@@ -36,7 +36,9 @@ import {
 import { fetchAdminBookingsBoard, fetchAdminBookingsList } from "../../../lib/api/admin.functions";
 import { formatDateShort, formatMoney, formatTime } from "../../../lib/admin/format";
 import { PREP_FLOW, PREP_LABEL, isPrepStatus } from "../../../lib/admin/prep";
+import { useNotice } from "../../../lib/admin/flash";
 import { isMonthKey } from "../../../lib/admin/clock";
+import type { BookingFilters } from "../../../lib/admin/types";
 import type { PrepStatus } from "../../../lib/supabase/types";
 
 interface BookingsSearch {
@@ -52,6 +54,8 @@ interface BookingsSearch {
   /** Inclusive 'YYYY-MM-DD' bounds on the rental window. */
   from?: string;
   to?: string;
+  /** Both views. Absent shows cancelled bookings along with the rest. */
+  cancelled?: "hide" | "only";
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -71,6 +75,8 @@ function validateSearch(search: Record<string, unknown>): BookingsSearch {
     car: typeof search.car === "string" && search.car.length > 0 ? search.car : undefined,
     from: asDate(search.from),
     to: asDate(search.to),
+    cancelled:
+      search.cancelled === "hide" || search.cancelled === "only" ? search.cancelled : undefined,
   };
 }
 
@@ -87,11 +93,14 @@ export const Route = createFileRoute("/admin/_shell/bookings/")({
           carId: deps.car ?? null,
           from: deps.from ?? null,
           to: deps.to ?? null,
+          cancelled: deps.cancelled ?? null,
         },
       });
       return { admin, list, board: null };
     }
-    const { admin, board } = await fetchAdminBookingsBoard({ data: { month: deps.month ?? null } });
+    const { admin, board } = await fetchAdminBookingsBoard({
+      data: { month: deps.month ?? null, cancelled: deps.cancelled ?? null },
+    });
     return { admin, board, list: null };
   },
   head: () => ({ meta: [{ title: "Bookings | CW back office" }] }),
@@ -177,6 +186,37 @@ function PrepQueue({
   );
 }
 
+const CANCELLED_CHOICES = [
+  { value: undefined, label: "All bookings" },
+  { value: "hide", label: "Hide cancelled" },
+  { value: "only", label: "Only cancelled" },
+] as const;
+
+/** Whether cancelled bookings are shown. The same control on both views. */
+function CancelledFilter({ value }: { value: BookingsSearch["cancelled"] }) {
+  return (
+    <div
+      role="group"
+      aria-label="Cancelled bookings"
+      className="inline-flex rounded-lg border border-cw-navy/15 bg-white p-0.5"
+    >
+      {CANCELLED_CHOICES.map((choice) => (
+        <Link
+          key={choice.label}
+          to="/admin/bookings"
+          search={(prev: BookingsSearch): BookingsSearch => ({ ...prev, cancelled: choice.value })}
+          aria-current={value === choice.value ? "true" : undefined}
+          className={`rounded-md px-2.5 py-1 text-[12px] font-semibold transition-colors ${
+            value === choice.value ? "bg-cw-navy text-white" : "text-cw-ink/65 hover:text-cw-teal"
+          }`}
+        >
+          {choice.label}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 function Notice({ message, onClear }: { message: string | null; onClear: () => void }) {
   if (!message) return null;
   return (
@@ -201,12 +241,13 @@ function Notice({ message, onClear }: { message: string | null; onClear: () => v
 function BookingsPage() {
   const { admin, board, list } = Route.useLoaderData();
   const search = Route.useSearch();
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useNotice();
 
   const view = list ? "list" : "calendar";
   const filtersActive = list
     ? list.filters.prep.length > 0 ||
       list.filters.carId !== null ||
+      list.filters.cancelled !== null ||
       list.filters.from !== null ||
       list.filters.to !== null
     : false;
@@ -241,6 +282,7 @@ function BookingsPage() {
         <>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <PrepQueue counts={board.prepCounts} interactive={false} />
+            <CancelledFilter value={search.cancelled} />
             <span className="text-[12px] text-cw-ink/45">
               Counts are for {board.monthLabel}. Click one for the full queue.
             </span>
@@ -258,6 +300,7 @@ function BookingsPage() {
           <Panel title="Filters" className="mb-3">
             <div className="space-y-3 px-4 py-3">
               <PrepQueue counts={list.prepCounts} selected={list.filters.prep} interactive />
+              <CancelledFilter value={search.cancelled} />
               {/* Keyed on the dates in the URL so a back-button navigation
                   remounts the inputs with the values that URL carries — local
                   state in a filter box must never outlive the filter. */}
@@ -316,7 +359,14 @@ function BookingsPage() {
                   </thead>
                   <tbody className="divide-y divide-cw-navy/8">
                     {list.rows.map((b) => (
-                      <tr key={b.id} className="hover:bg-cw-teal-soft/25">
+                      <tr
+                        key={b.id}
+                        className={
+                          b.bookingStatus === "cancelled"
+                            ? "bg-[#fdecec]/50 text-cw-ink/60 [&_td]:line-through [&_td:nth-last-child(-n+2)]:no-underline"
+                            : "hover:bg-cw-teal-soft/25"
+                        }
+                      >
                         <Td>
                           <Link
                             to="/admin/bookings/$bookingId"
@@ -405,10 +455,7 @@ function BookingsPage() {
 
 /** A plain-English sentence describing the active filters, so the table always
  *  says what it is showing rather than leaving it to be inferred from chips. */
-function describeFilters(
-  filters: { prep: PrepStatus[]; carId: string | null; from: string | null; to: string | null },
-  cars: { id: string; label: string }[],
-): string {
+function describeFilters(filters: BookingFilters, cars: { id: string; label: string }[]): string {
   const parts: string[] = [];
   if (filters.prep.length > 0) {
     parts.push(filters.prep.map((s) => PREP_LABEL[s]).join(", "));
@@ -416,6 +463,8 @@ function describeFilters(
   if (filters.carId) {
     parts.push(cars.find((c) => c.id === filters.carId)?.label ?? filters.carId);
   }
+  if (filters.cancelled === "hide") parts.push("without cancelled bookings");
+  if (filters.cancelled === "only") parts.push("cancelled only");
   if (filters.from && filters.to) {
     parts.push(`running ${formatDateShort(filters.from)} – ${formatDateShort(filters.to)}`);
   } else if (filters.from) {

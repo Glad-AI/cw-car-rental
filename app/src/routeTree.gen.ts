@@ -30,6 +30,7 @@ import { Route as AdminShellFleetIndexRouteImport } from './routes/admin/_shell/
 import { Route as AdminShellFleetCarIdRouteImport } from './routes/admin/_shell/fleet.$carId'
 import { Route as AdminShellLicensesIndexRouteImport } from './routes/admin/_shell/licenses.index'
 import { Route as AdminShellPaymentsIndexRouteImport } from './routes/admin/_shell/payments.index'
+import { Route as AdminShellBookingsBookingIdEditRouteImport } from './routes/admin/_shell/bookings.$bookingId_.edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -138,6 +139,12 @@ const AdminShellPaymentsIndexRoute = AdminShellPaymentsIndexRouteImport.update({
   path: '/payments/',
   getParentRoute: () => AdminShellRoute,
 } as any)
+const AdminShellBookingsBookingIdEditRoute =
+  AdminShellBookingsBookingIdEditRouteImport.update({
+    id: '/bookings/$bookingId_/edit',
+    path: '/bookings/$bookingId/edit',
+    getParentRoute: () => AdminShellRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -161,6 +168,7 @@ export interface FileRoutesByFullPath {
   '/admin/fleet/': typeof AdminShellFleetIndexRoute
   '/admin/licenses/': typeof AdminShellLicensesIndexRoute
   '/admin/payments/': typeof AdminShellPaymentsIndexRoute
+  '/admin/bookings/$bookingId/edit': typeof AdminShellBookingsBookingIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -183,6 +191,7 @@ export interface FileRoutesByTo {
   '/admin/fleet': typeof AdminShellFleetIndexRoute
   '/admin/licenses': typeof AdminShellLicensesIndexRoute
   '/admin/payments': typeof AdminShellPaymentsIndexRoute
+  '/admin/bookings/$bookingId/edit': typeof AdminShellBookingsBookingIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -207,6 +216,7 @@ export interface FileRoutesById {
   '/admin/_shell/fleet/': typeof AdminShellFleetIndexRoute
   '/admin/_shell/licenses/': typeof AdminShellLicensesIndexRoute
   '/admin/_shell/payments/': typeof AdminShellPaymentsIndexRoute
+  '/admin/_shell/bookings/$bookingId_/edit': typeof AdminShellBookingsBookingIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -232,6 +242,7 @@ export interface FileRouteTypes {
     | '/admin/fleet/'
     | '/admin/licenses/'
     | '/admin/payments/'
+    | '/admin/bookings/$bookingId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -254,6 +265,7 @@ export interface FileRouteTypes {
     | '/admin/fleet'
     | '/admin/licenses'
     | '/admin/payments'
+    | '/admin/bookings/$bookingId/edit'
   id:
     | '__root__'
     | '/'
@@ -277,6 +289,7 @@ export interface FileRouteTypes {
     | '/admin/_shell/fleet/'
     | '/admin/_shell/licenses/'
     | '/admin/_shell/payments/'
+    | '/admin/_shell/bookings/$bookingId_/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -442,6 +455,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminShellPaymentsIndexRouteImport
       parentRoute: typeof AdminShellRoute
     }
+    '/admin/_shell/bookings/$bookingId_/edit': {
+      id: '/admin/_shell/bookings/$bookingId_/edit'
+      path: '/bookings/$bookingId/edit'
+      fullPath: '/admin/bookings/$bookingId/edit'
+      preLoaderRoute: typeof AdminShellBookingsBookingIdEditRouteImport
+      parentRoute: typeof AdminShellRoute
+    }
   }
 }
 
@@ -456,6 +476,7 @@ interface AdminShellRouteChildren {
   AdminShellFleetIndexRoute: typeof AdminShellFleetIndexRoute
   AdminShellLicensesIndexRoute: typeof AdminShellLicensesIndexRoute
   AdminShellPaymentsIndexRoute: typeof AdminShellPaymentsIndexRoute
+  AdminShellBookingsBookingIdEditRoute: typeof AdminShellBookingsBookingIdEditRoute
 }
 
 const AdminShellRouteChildren: AdminShellRouteChildren = {
@@ -469,6 +490,7 @@ const AdminShellRouteChildren: AdminShellRouteChildren = {
   AdminShellFleetIndexRoute: AdminShellFleetIndexRoute,
   AdminShellLicensesIndexRoute: AdminShellLicensesIndexRoute,
   AdminShellPaymentsIndexRoute: AdminShellPaymentsIndexRoute,
+  AdminShellBookingsBookingIdEditRoute: AdminShellBookingsBookingIdEditRoute,
 }
 
 const AdminShellRouteWithChildren = AdminShellRoute._addFileChildren(

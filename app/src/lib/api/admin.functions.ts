@@ -41,6 +41,7 @@ import {
   setBookingAdminNotes,
   setBookingPrepStatus,
 } from "../admin/bookings.server";
+import { cancelBooking, deleteBooking, editBooking } from "../admin/booking-edit.server";
 import { getClientDetail, getClientsList } from "../admin/clients.server";
 import { getLicensePhotoLink, getLicensesList } from "../admin/licenses.server";
 import { notifyBookingReturned } from "../email/notify-aftercare.server";
@@ -181,6 +182,21 @@ export const fetchAdminDashboard = createServerFn({ method: "GET" }).handler(asy
 
 const dateKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Expected a YYYY-MM-DD date");
 
+/** Any time of day, unlike the public wizard's fixed list: when Clay agrees to
+ *  meet someone at 05:30, that is the time. Stored as 'HH:MM:SS'. */
+const anyTimeSchema = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d(:00)?$/, "Enter a time as HH:MM.")
+  .transform((t) => `${t.slice(0, 5)}:00`);
+
+const ownTotalSchema = z
+  .number()
+  .int("Enter the price in whole cents.")
+  .positive("A custom price must be more than zero.")
+  // XCG 1,000,000. A typo guard, not a business rule.
+  .max(100_000_000, "That price is too large to be right.");
+const ownNoteSchema = z.string().trim().max(500, "Keep the note under 500 characters.").nullish();
+
 /** 'YYYY-MM'. Every value here arrives from the URL, so it is validated rather
  *  than trusted; an absent or malformed month falls back to the current one
  *  inside getBookingsBoard, because a bad query string should show the calendar
@@ -190,6 +206,7 @@ const monthSchema = z.object({
     .string()
     .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Expected a YYYY-MM month")
     .nullish(),
+  cancelled: z.enum(["hide", "only"]).nullish(),
 });
 
 const filtersSchema = z.object({
@@ -197,6 +214,7 @@ const filtersSchema = z.object({
   // that matches nothing. getBookingsList skips the `in` clause for it.
   prep: z.array(z.enum(PREP_FLOW)).default([]),
   carId: z.string().min(1).nullish(),
+  cancelled: z.enum(["hide", "only"]).nullish(),
   from: dateKeySchema.nullish(),
   to: dateKeySchema.nullish(),
 });
@@ -214,7 +232,8 @@ const notesWriteSchema = z.object({
   bookingId: z.uuid(),
   // Bounded so a paste accident cannot write a megabyte into a text column.
   // Whitespace-only collapses to NULL in the writer, not here.
-  notes: z.string().max(5000, "Notes are limited to 5000 characters."),
+  // Generous because edits append their own log lines here.
+  notes: z.string().max(20_000, "Notes are limited to 20000 characters."),
 });
 
 /** The month timeline: one row per car, bars clipped to the month. */
@@ -222,7 +241,7 @@ export const fetchAdminBookingsBoard = createServerFn({ method: "GET" })
   .inputValidator(monthSchema)
   .handler(async ({ data }) => {
     const admin = await requireAdmin();
-    return { admin, board: await getBookingsBoard(data.month) };
+    return { admin, board: await getBookingsBoard(data.month, data.cancelled ?? null) };
   });
 
 /** The filtered list — the same bookings as the timeline, as a queue. */
@@ -233,6 +252,7 @@ export const fetchAdminBookingsList = createServerFn({ method: "GET" })
     const filters: BookingFilters = {
       prep: data.prep,
       carId: data.carId ?? null,
+      cancelled: data.cancelled ?? null,
       from: data.from ?? null,
       to: data.to ?? null,
     };
@@ -284,6 +304,77 @@ export const updateBookingAdminNotes = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await requireAdmin();
     return setBookingAdminNotes(data);
+  });
+
+/**
+ * Change an existing booking: dates, times, car, price, guest, handover, notes.
+ *
+ * A price can only be set here and on createBookingManually, both behind
+ * requireAdmin(). `editedBy` comes from the session, never from the form.
+ */
+export const updateBooking = createServerFn({ method: "POST" })
+  .inputValidator(
+    z.object({
+      bookingId: z.uuid(),
+      expectedUpdatedAt: z.string().min(1).max(64),
+      vehicleId: z.uuid(),
+      pickupDate: dateKeySchema,
+      pickupTime: anyTimeSchema,
+      returnDate: dateKeySchema,
+      returnTime: anyTimeSchema,
+      pickupLocation: z.string().trim().min(1, "Where are they collecting?").max(LOCATION_MAX_LENGTH),
+      returnLocation: z
+        .string()
+        .trim()
+        .min(1, "Where are they returning it?")
+        .max(LOCATION_MAX_LENGTH),
+      flightNumber: z.string().trim().max(20).nullable(),
+      specialRequests: z.string().max(2000).nullable(),
+      adminNotes: z.string().max(20_000).nullable(),
+      guest: z.object({
+        fullName: z.string().max(200),
+        email: z.string().max(254),
+        phone: z.string().max(60),
+        country: z.string().max(100).nullable(),
+      }),
+      price: z.discriminatedUnion("mode", [
+        z.object({ mode: z.literal("keep") }),
+        z.object({ mode: z.literal("standard") }),
+        z.object({ mode: z.literal("own"), totalCents: ownTotalSchema, note: ownNoteSchema }),
+      ]),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const admin = await requireAdmin();
+    return editBooking({
+      ...data,
+      price:
+        data.price.mode === "own" ? { ...data.price, note: data.price.note ?? null } : data.price,
+      editedBy: admin.email,
+    });
+  });
+
+/** Cancel a booking. It stays on file with its payments; its car is freed. */
+export const cancelBookingById = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ bookingId: z.uuid() }))
+  .handler(async ({ data }) => {
+    const admin = await requireAdmin();
+    return cancelBooking({ bookingId: data.bookingId, cancelledBy: admin.email });
+  });
+
+/** Delete a booking for good, payments included. `expectedPayments` is the
+ *  number the confirmation named; a different number deletes nothing. */
+export const deleteBookingById = createServerFn({ method: "POST" })
+  .inputValidator(
+    z.object({
+      bookingId: z.uuid(),
+      expectedPayments: z.number().int().min(0),
+      deleteClient: z.boolean(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    return deleteBooking(data);
   });
 
 /* ── clients ───────────────────────────────────────────────────────────────── */
@@ -525,16 +616,16 @@ export const fetchManualBookingOptions = createServerFn({ method: "GET" })
     z.object({
       pickupDate: dateKeySchema.nullish(),
       returnDate: dateKeySchema.nullish(),
+      pickupTime: anyTimeSchema.nullish(),
+      returnTime: anyTimeSchema.nullish(),
+      excludeBookingId: z.uuid().nullish(),
     }),
   )
   .handler(async ({ data }) => {
     const admin = await requireAdmin();
     return {
       admin,
-      options: await getManualBookingOptions({
-        pickupDate: data.pickupDate ?? null,
-        returnDate: data.returnDate ?? null,
-      }),
+      options: await getManualBookingOptions(data),
     };
   });
 
@@ -594,13 +685,8 @@ export const createBookingManually = createServerFn({ method: "POST" })
       // cannot reach it.
       priceOverride: z
         .object({
-          totalCents: z
-            .number()
-            .int("Enter the price in whole cents.")
-            .positive("A custom price must be more than zero.")
-            // XCG 1,000,000. A typo guard, not a business rule.
-            .max(100_000_000, "That price is too large to be right."),
-          note: z.string().trim().max(500, "Keep the note under 500 characters.").nullish(),
+          totalCents: ownTotalSchema,
+          note: ownNoteSchema,
         })
         .nullish(),
     }),

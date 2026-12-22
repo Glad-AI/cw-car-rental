@@ -166,6 +166,11 @@ function PaymentsPage() {
                           >
                             {row.clientName}
                           </Link>
+                          {row.bookingStatus === "cancelled" && (
+                            <span className="ml-2">
+                              <StatusPill value="cancelled" title="Booking status" />
+                            </span>
+                          )}
                           {row.isOpen && (
                             <span className="ml-2 rounded-md bg-cw-peach-soft px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.04em] text-[#a3572a]">
                               Live

@@ -82,11 +82,16 @@ function Bar({ bar }: { bar: TimelineBar }) {
         // A clipped edge is squared off and gets no left accent, so "this runs in
         // from last month" is visible without reading the dates.
         bar.clippedStart ? "rounded-r-md border-l-0" : "rounded-md"
-      } ${bar.clippedEnd ? "!rounded-r-none" : ""} ${toneBarClass(bar.prepStatus)} ${
-        cancelled ? "border-dashed opacity-60 saturate-50" : ""
+      } ${bar.clippedEnd ? "!rounded-r-none" : ""} ${
+        cancelled
+          ? `${toneBarClass("cancelled")} border-dashed opacity-70`
+          : toneBarClass(bar.prepStatus)
       }`}
     >
       {bar.clippedStart && <span className="mr-1 shrink-0 opacity-60">‹</span>}
+      {cancelled && bar.span > 3 && (
+        <span className="mr-1 shrink-0 text-[9px] font-bold uppercase">Cancelled</span>
+      )}
       <span className={`truncate ${cancelled ? "line-through" : ""}`}>{bar.clientName}</span>
       {/* Payment is the one thing worth flagging on the calendar itself: an
           unpaid car about to go out is the expensive mistake.
@@ -268,7 +273,9 @@ export function TimelineLegend() {
         </span>
       ))}
       <span className="flex items-center gap-1.5">
-        <i className="h-3 w-4 rounded-sm border-l-[3px] border-dashed border-cw-navy/25 bg-cw-navy/10 opacity-60" />
+        <i
+          className={`h-3 w-4 rounded-sm border-l-[3px] border-dashed opacity-70 ${toneBarClass("cancelled")}`}
+        />
         Cancelled
       </span>
       <span className="flex items-center gap-1.5">
@@ -292,7 +299,7 @@ export function MonthNav({ board }: { board: BookingsBoardData }) {
     <div className="flex items-center gap-2">
       <Link
         to="/admin/bookings"
-        search={{ month: board.prevMonth }}
+        search={(prev) => ({ ...prev, month: board.prevMonth })}
         className={linkClass}
         aria-label="Previous month"
       >
@@ -303,14 +310,18 @@ export function MonthNav({ board }: { board: BookingsBoardData }) {
       </span>
       <Link
         to="/admin/bookings"
-        search={{ month: board.nextMonth }}
+        search={(prev) => ({ ...prev, month: board.nextMonth })}
         className={linkClass}
         aria-label="Next month"
       >
         ›
       </Link>
       {board.month !== board.currentMonth && (
-        <Link to="/admin/bookings" search={{ month: board.currentMonth }} className={linkClass}>
+        <Link
+          to="/admin/bookings"
+          search={(prev) => ({ ...prev, month: board.currentMonth })}
+          className={linkClass}
+        >
           This month
         </Link>
       )}

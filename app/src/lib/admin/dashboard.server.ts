@@ -221,6 +221,7 @@ export async function getDashboardData(): Promise<DashboardData> {
     db
       .from("bookings")
       .select(BOOKING_SELECT, { count: "exact" })
+      .neq("booking_status", CANCELLED)
       .gte("created_at", curacaoMidnightInstant(now.weekStart))
       .order("created_at", { ascending: false })
       .limit(WEEK_FETCH_LIMIT),

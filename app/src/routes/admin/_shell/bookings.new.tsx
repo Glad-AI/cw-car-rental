@@ -39,10 +39,16 @@ import { useState } from "react";
 
 import AdminShell from "../../../components/admin/shell";
 import CountrySelect from "../../../components/booking/country-select";
+import {
+  LocationInput,
+  VehiclePicker,
+  inputClass,
+  labelClass,
+  parseAmountToCents,
+} from "../../../components/admin/booking-form";
 import { Button, Field, Panel, StatusPill } from "../../../components/admin/ui";
 import { createBookingManually, fetchManualBookingOptions } from "../../../lib/api/admin.functions";
-import { formatDate, formatDateShort, formatMoney } from "../../../lib/admin/format";
-import { VEHICLE_STATUS_LABEL } from "../../../lib/admin/fleet";
+import { formatDate, formatMoney } from "../../../lib/admin/format";
 import {
   MIN_RENTAL_DAYS,
   MONTHLY_PERIOD_DAYS,
@@ -51,12 +57,7 @@ import {
   rentalDays,
   type RentalType,
 } from "../../../lib/booking/rental";
-import {
-  LOCATION_HELPER,
-  LOCATION_MAX_LENGTH,
-  PICKUP_LOCATIONS,
-} from "../../../content/brand";
-import type { ManualBookingVehicle } from "../../../lib/admin/types";
+import { LOCATION_MAX_LENGTH, PICKUP_LOCATIONS } from "../../../content/brand";
 import { CURRENCY_CODE } from "../../../lib/money";
 import type { PaymentStatus } from "../../../lib/supabase/types";
 
@@ -89,92 +90,6 @@ export const Route = createFileRoute("/admin/_shell/bookings/new")({
   head: () => ({ meta: [{ title: "New booking | CW back office" }] }),
   component: NewBookingPage,
 });
-
-const inputClass =
-  "w-full rounded-lg border border-cw-navy/15 bg-white px-3 py-2 text-[13px] text-cw-ink outline-none transition-colors focus:border-cw-teal focus:ring-2 focus:ring-cw-teal/20";
-
-const labelClass = "text-[11px] font-semibold uppercase tracking-[0.08em] text-cw-ink/50";
-
-/** Why a car cannot be picked, said plainly. "Already out with Marisol until the
- *  8th" and "in the shop" both stop the assignment and mean entirely different
- *  things to whoever is on the phone. */
-function VehicleNote({ vehicle }: { vehicle: ManualBookingVehicle }) {
-  if (vehicle.availability === null) {
-    return <span className="text-[11px] text-cw-ink/40">Pick dates to check</span>;
-  }
-  if (vehicle.availability === "off_road") {
-    return (
-      <span className="text-[11px] font-semibold text-[#b3261e]">
-        {VEHICLE_STATUS_LABEL[vehicle.status]}
-      </span>
-    );
-  }
-  if (vehicle.availability === "taken") {
-    return (
-      <span className="text-[11px] text-[#a3572a]">
-        With {vehicle.takenBy ?? "a guest"}
-        {vehicle.takenUntil ? ` until ${formatDateShort(vehicle.takenUntil)}` : ""}
-      </span>
-    );
-  }
-  return <span className="text-[11px] font-semibold text-[#1a7a45]">Free for these dates</span>;
-}
-
-/**
- * "450", "450.5" or "1,250.00" → integer cents, or null for anything that is
- * not a positive amount with at most two decimals. Strict on purpose: a price
- * box that quietly turns "45o" into 45 is how a booking ends up ten times off.
- */
-function parseAmountToCents(raw: string): number | null {
-  const cleaned = raw.trim().replace(/,/g, "");
-  if (!/^\d{1,7}(\.\d{1,2})?$/.test(cleaned)) return null;
-  const cents = Math.round(Number(cleaned) * 100);
-  return cents > 0 ? cents : null;
-}
-
-/** A free-text address with the usual answers as quick-fill chips, the same
- *  shape the public wizard uses. Whatever is in the box is what is saved. */
-function LocationInput({
-  id,
-  label,
-  value,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div>
-      <label htmlFor={id} className={labelClass}>
-        {label}
-      </label>
-      <input
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={`mt-1 ${inputClass}`}
-      />
-      <span className="mt-1 block text-[11px] text-cw-ink/50">{LOCATION_HELPER}</span>
-      <span className="mt-1.5 flex flex-wrap gap-1.5">
-        {PICKUP_LOCATIONS.map((l) => (
-          <button
-            key={l.id}
-            type="button"
-            onClick={() => {
-              onChange(l.fill);
-              document.getElementById(id)?.focus();
-            }}
-            className="rounded-full border border-cw-navy/15 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-cw-ink/70 transition-colors hover:border-cw-teal hover:text-cw-teal"
-          >
-            {l.chip}
-          </button>
-        ))}
-      </span>
-    </div>
-  );
-}
 
 function NewBookingPage() {
   const { admin, options } = Route.useLoaderData();
@@ -400,58 +315,15 @@ function NewBookingPage() {
             title="Which car"
             subtitle="Every physical car, including the ones the public site does not show. This choice is final: nothing reassigns it later."
           >
-            <div className="space-y-3 px-4 py-4">
-              {options.listings.map((listing) => (
-                <div key={listing.id}>
-                  <p className="flex flex-wrap items-baseline gap-x-2 text-[12px] font-semibold text-cw-navy">
-                    {listing.label}
-                    <span className="text-[11px] font-normal text-cw-ink/50">
-                      {formatMoney(listing.dailyRateCents)} / day
-                      {listing.monthlyRateCents > 0
-                        ? ` · ${formatMoney(listing.monthlyRateCents)} / month`
-                        : " · not offered monthly"}
-                    </span>
-                  </p>
-                  <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
-                    {listing.vehicles.map((vehicle) => {
-                      const pickable = vehicle.availability === "free" || !datesReady;
-                      const active = vehicleId === vehicle.id;
-                      return (
-                        <button
-                          key={vehicle.id}
-                          type="button"
-                          disabled={datesReady && !pickable}
-                          onClick={() => {
-                            setVehicleId(vehicle.id);
-                            setError(null);
-                          }}
-                          aria-pressed={active}
-                          className={`rounded-lg border px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${
-                            active
-                              ? "border-cw-teal bg-cw-teal-soft/70"
-                              : "border-cw-navy/12 bg-white hover:border-cw-teal/50"
-                          }`}
-                        >
-                          <span className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-[13px] font-semibold text-cw-navy">
-                              {vehicle.label}
-                            </span>
-                            {!vehicle.isPubliclyVisible && (
-                              <span className="rounded bg-cw-navy/8 px-1 text-[10px] font-bold uppercase tracking-[0.04em] text-cw-navy/60">
-                                Backup
-                              </span>
-                            )}
-                          </span>
-                          <span className="mt-0.5 block">
-                            <VehicleNote vehicle={vehicle} />
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <VehiclePicker
+              listings={options.listings}
+              vehicleId={vehicleId}
+              datesReady={datesReady}
+              onPick={(id) => {
+                setVehicleId(id);
+                setError(null);
+              }}
+            />
           </Panel>
 
           {/* ── the guest ─────────────────────────────────────────────── */}
@@ -645,7 +517,9 @@ function NewBookingPage() {
                   )}
                   <p
                     className={`font-display font-extrabold leading-none tabular-nums ${
-                      ownPrice ? "text-[18px] text-cw-ink/55 line-through" : "text-[24px] text-cw-navy"
+                      ownPrice
+                        ? "text-[18px] text-cw-ink/55 line-through"
+                        : "text-[24px] text-cw-navy"
                     }`}
                   >
                     {formatMoney(quote.quote.totalCents)}

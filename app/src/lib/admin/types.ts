@@ -160,6 +160,8 @@ export interface BookingFilters {
   prep: PrepStatus[];
   /** A car id, or null for the whole fleet. */
   carId: string | null;
+  /** Hide cancelled bookings, show only those, or null for both. */
+  cancelled: "hide" | "only" | null;
   /** Inclusive 'YYYY-MM-DD' bounds on the RENTAL WINDOW, not on the pickup
    *  date: a rental that starts before `from` but is still running inside the
    *  range matches, which is what "show me August" means at a counter and what
@@ -205,6 +207,8 @@ export interface BookingDetail {
     hasLicensePhoto: boolean;
     dateOfBirth: string | null;
     countryOfResidence: string | null;
+    /** Bookings this guest has besides this one, cancelled ones included. */
+    otherBookings: number;
   };
   /** The LISTING that was sold. */
   car: {
@@ -296,6 +300,19 @@ export type BookingWriteResult =
   | { ok: true; booking: BookingDetail }
   | { ok: false; reason: "not_found"; message: string }
   | { ok: false; reason: "stale"; message: string; booking: BookingDetail };
+
+/** The result of editing a booking. `notice` is a sentence for the page. */
+export type BookingEditResult =
+  | { ok: true; notice: string }
+  | {
+      ok: false;
+      reason: "not_found" | "stale" | "invalid" | "vehicle_off_road" | "date_conflict";
+      message: string;
+    };
+
+export type BookingCancelResult = { ok: true } | { ok: false; message: string };
+
+export type BookingDeleteResult = { ok: boolean; message: string };
 
 /* ── payments ──────────────────────────────────────────────────────────────── */
 
